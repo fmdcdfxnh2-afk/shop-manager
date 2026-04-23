@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="管理システム" />
+  <title>🌸 管理システム</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #080b12; color: #f9fafb; font-family: 'Noto Sans JP', sans-serif; -webkit-font-smoothing: antialiased; }
+    input, select, textarea, button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+    #app { min-height: 100vh; }
+
+    /* Header */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(8,11,18,0.95); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      padding: 0 16px;
+    }
+    .header-inner {
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; height: 54px; gap: 6px;
+    }
+    .logo { font-size: 20px; flex-shrink: 0; }
+    .tabs { display: flex; gap: 0; overflow-x: auto; flex: 1; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      background: none; border: none; border-bottom: 2px solid transparent;
+      color: #9ca3af; padding: 0 12px; height: 54px;
+      font-size: 12px; font-weight: 400; cursor: pointer; white-space: nowrap;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .tab.active { color: #e879f9; border-bottom-color: #e879f9; font-weight: 700; background: rgba(232,121,249,0.08); }
+
+    /* Content */
+    .content { max-width: 1100px; margin: 0 auto; padding: 16px; }
+
+    /* Cards */
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 18px;
+    }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media(min-width: 600px) { .stat-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px; text-align: center; }
+    .stat-label { color: #9ca3af; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+    .stat-value { font-size: 22px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .stat-sub { color: #6b7280; font-size: 10px; margin-top: 4px; }
+
+    /* Badge */
+    .badge {
+      display: inline-block; border-radius: 6px; padding: 2px 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.05em; white-space: nowrap;
+    }
+
+    /* Row items */
+    .row-item {
+      padding: 14px 16px; background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06); border-radius: 12px;
+      cursor: pointer; transition: background 0.15s; margin-bottom: 8px;
+    }
+    .row-item:hover, .row-item:active { background: rgba(255,255,255,0.07); }
+    .row-item:last-child { margin-bottom: 0; }
+
+    /* Avatar */
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* Section label */
+    .section-label { color: #9ca3af; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px; }
+
+    /* Inputs */
+    .inp {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; color: #f9fafb; padding: 10px 14px;
+      font-size: 14px; outline: none; width: 100%;
+    }
+    .inp:focus { border-color: rgba(232,121,249,0.5); }
+    select.inp option { background: #1a1d2e; color: #f9fafb; }
+
+    /* Buttons */
+    .btn {
+      background: linear-gradient(135deg, #e879f9, #a855f7);
+      border: none; border-radius: 8px; color: #fff;
+      padding: 10px 18px; font-size: 13px; font-weight: 700;
+      cursor: pointer; letter-spacing: 0.03em; white-space: nowrap;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; color: #9ca3af;
+      padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-danger { background: #ef4444; border: none; border-radius: 8px; color: #fff; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+    /* Modal */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px); z-index: 1000;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: #0f1117; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px; width: 100%; max-width: 580px;
+      max-height: 90vh; overflow-y: auto; padding: 24px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-title { color: #f9fafb; font-family: 'Noto Serif JP', serif; font-size: 17px; }
+    .close-btn { background: none; border: none; color: #9ca3af; font-size: 22px; cursor: pointer; padding: 4px; }
+
+    .form-grid { display: grid; gap: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-field { display: grid; gap: 6px; }
+    .form-label { color: #9ca3af; font-size: 12px; }
+
+    /* Chart bars */
+    .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; }
+    .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .chart-bar { width: 100%; border-radius: 4px 4px 0 0; transition: height 0.3s; }
+    .chart-date { font-size: 10px; }
+
+    /* Search bar */
+    .search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+
+    /* NG tags */
+    .ng-tag {
+      background: rgba(239,68,68,0.15); color: #ef4444;
+      border: 1px solid rgba(239,68,68,0.3); border-radius: 6px;
+      padding: 3px 10px; font-size: 12px; cursor: pointer; display: inline-block;
+    }
+    .used-tag {
+      background: rgba(232,121,249,0.15); color: #e879f9;
+      border: 1px solid rgba(232,121,249,0.3); border-radius: 6px;
+      padding: 3px 10px; font-size: 12px; display: inline-block;
+    }
+
+    /* Flex helpers */
+    .flex { display: flex; }
+    .flex-wrap { flex-wrap: wrap; }
+    .gap-6 { gap: 6px; }
+    .gap-8 { gap: 8px; }
+    .gap-10 { gap: 10px; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-end { justify-content: flex-end; }
+    .flex-1 { flex: 1; }
+    .mt-4 { margin-top: 4px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-10 { margin-top: 10px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+    .mb-6 { margin-bottom: 6px; }
+    .mb-8 { margin-bottom: 8px; }
+    .grid { display: grid; }
+    .gap-12 { gap: 12px; }
+    .gap-16 { gap: 16px; }
+    .text-sm { font-size: 13px; }
+    .text-xs { font-size: 11px; }
+    .text-muted { color: #9ca3af; }
+    .text-dim { color: #6b7280; }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+    .shrink-0 { flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ===== DATA (localStorage で永続化) =====
+const KEYS = { customers: 'sm_customers', casts: 'sm_casts', bookings: 'sm_bookings' };
+
+const defaultCustomers = [
+  { id: 1, name: "田中 太郎", phone: "090-1234-5678", visits: 12, lastVisit: "2026-04-20", totalSpent: 84000, usedCasts: ["さくら","あおい"], ngCasts: ["みく"], ngNotes: "強めのプレイNG", memo: "常連。誕生日4/15。ビール好き。", rank: "VIP" },
+  { id: 2, name: "佐藤 健", phone: "080-9876-5432", visits: 3, lastVisit: "2026-04-18", totalSpent: 21000, usedCasts: ["りな"], ngCasts: [], ngNotes: "", memo: "初めは緊張してたが慣れてきた", rank: "通常" },
+  { id: 3, name: "山田 次郎", phone: "070-1111-2222", visits: 28, lastVisit: "2026-04-22", totalSpent: 196000, usedCasts: ["さくら","みく","あおい","りな"], ngCasts: [], ngNotes: "", memo: "太っ腹。チップ多め。毎週来店。", rank: "VIP" },
+];
+const defaultCasts = [
+  { id: 1, name: "さくら", status: "稼働中", startTime: "18:00", endTime: "24:00", todayCount: 3, todayEarnings: 42000, phone: "090-0001-0001", note: "人気No.1" },
+  { id: 2, name: "あおい", status: "待機中", startTime: "19:00", endTime: "25:00", todayCount: 1, todayEarnings: 14000, phone: "090-0002-0002", note: "" },
+  { id: 3, name: "みく", status: "外出中", startTime: "17:00", endTime: "23:00", todayCount: 2, todayEarnings: 28000, phone: "090-0003-0003", note: "17時以降のみ" },
+  { id: 4, name: "りな", status: "休憩中", startTime: "20:00", endTime: "26:00", todayCount: 0, todayEarnings: 0, phone: "090-0004-0004", note: "新人" },
+  { id: 5, name: "ゆき", status: "出勤前", startTime: "21:00", endTime: "27:00", todayCount: 0, todayEarnings: 0, phone: "090-0005-0005", note: "" },
+];
+const defaultBookings = [
+  { id: 1, customerName: "田中 太郎", castName: "さくら", startTime: "19:30", duration: 60, status: "進行中", address: "渋谷区道玄坂1-1", amount: 15000 },
+  { id: 2, customerName: "山田 次郎", castName: "みく", startTime: "20:00", duration: 90, status: "待機", address: "新宿区歌舞伎町2-2", amount: 20000 },
+  { id: 3, customerName: "鈴木 一郎", castName: "あおい", startTime: "21:00", duration: 60, status: "予約", address: "港区六本木3-3", amount: 15000 },
+];
+const salesData = [
+  { date: "4/17", amount: 98000 }, { date: "4/18", amount: 112000 },
+  { date: "4/19", amount: 87000 }, { date: "4/20", amount: 134000 },
+  { date: "4/21", amount: 156000 }, { date: "4/22", amount: 143000 },
+  { date: "4/23", amount: 84000 },
+];
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+// ===== STATE =====
+let state = {
+  tab: 'dashboard',
+  customers: load(KEYS.customers, defaultCustomers),
+  casts: load(KEYS.casts, defaultCasts),
+  bookings: load(KEYS.bookings, defaultBookings),
+  search: '',
+  modal: null, // { type: 'customer'|'cast'|'booking', data: {...} }
+};
+
+function setState(patch) {
+  Object.assign(state, patch);
+  if (patch.customers) save(KEYS.customers, state.customers);
+  if (patch.casts) save(KEYS.casts, state.casts);
+  if (patch.bookings) save(KEYS.bookings, state.bookings);
+  render();
+}
+
+// ===== COLOR MAPS =====
+const statusColor = { "稼働中":"#22c55e","待機中":"#3b82f6","外出中":"#f59e0b","休憩中":"#8b5cf6","出勤前":"#6b7280" };
+const bookingStatusColor = { "進行中":"#22c55e","待機":"#f59e0b","予約":"#3b82f6","完了":"#6b7280" };
+const rankColor = { "VIP":"#f59e0b","常連":"#e879f9","通常":"#6b7280","ブラック":"#ef4444" };
+
+// ===== HELPERS =====
+function badge(text, color) {
+  return `<span class="badge" style="background:${color}22;color:${color};border:1px solid ${color}44">${text}</span>`;
+}
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== RENDER =====
+function render() {
+  document.getElementById('app').innerHTML = buildApp();
+  bindEvents();
+}
+
+function buildApp() {
+  const tabs = [
+    { id:'dashboard', label:'📊 ダッシュ' },
+    { id:'customers', label:'👥 顧客' },
+    { id:'casts', label:'✨ キャスト' },
+    { id:'bookings', label:'📋 予約' },
+  ];
+  return `
+    <div class="header">
+      <div class="header-inner">
+        <div class="logo">🌸</div>
+        <div class="tabs">
+          ${tabs.map(t => `<button class="tab${state.tab===t.id?' active':''}" data-tab="${t.id}">${t.label}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      ${buildContent()}
+    </div>
+    ${state.modal ? buildModal() : ''}
+  `;
+}
+
+function buildContent() {
+  switch(state.tab) {
+    case 'dashboard': return buildDashboard();
+    case 'customers': return buildCustomers();
+    case 'casts': return buildCasts();
+    case 'bookings': return buildBookings();
+    default: return '';
+  }
+}
+
+// ===== DASHBOARD =====
+function buildDashboard() {
+  const todayEarnings = state.casts.reduce((s,c) => s+c.todayEarnings, 0);
+  const activeCount = state.casts.filter(c => c.status==='稼働中').length;
+  const vipCount = state.customers.filter(c => c.rank==='VIP').length;
+  const maxSales = Math.max(...salesData.map(d=>d.amount));
+
+  return `
+    <div class="grid" style="gap:16px">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">本日売上</div><div class="stat-value" style="color:#e879f9">¥${todayEarnings.toLocaleString()}</div><div class="stat-sub">今日の合計</div></div>
+        <div class="stat-card"><div class="stat-label">稼働中</div><div class="stat-value" style="color:#22c55e">${activeCount}名</div><div class="stat-sub">出勤${state.casts.filter(c=>c.status!=='出勤前').length}名</div></div>
+        <div class="stat-card"><div class="stat-label">顧客数</div><div class="stat-value" style="color:#f59e0b">${state.customers.length}名</div><div class="stat-sub">VIP ${vipCount}名</div></div>
+        <div class="stat-card"><div class="stat-label">本日予約</div><div class="stat-value" style="color:#3b82f6">${state.bookings.length}件</div><div class="stat-sub">進行中${state.bookings.filter(b=>b.status==='進行中').length}件</div></div>
+      </div>
+      <div class="card">
+        <div class="section-label">週間売上推移</div>
+        <div class="chart-bars">
+          ${salesData.map((d,i)=>{
+            const h = Math.round((d.amount/maxSales)*72);
+            const isToday = i===salesData.length-1;
+            return `<div class="chart-bar-wrap">
+              <div style="font-size:9px;color:#9ca3af;margin-bottom:2px">¥${(d.amount/10000).toFixed(0)}万</div>
+              <div class="chart-bar" style="height:${h}px;background:${isToday?'linear-gradient(to top,#e879f9,#a855f7)':'rgba(232,121,249,0.2)'}"></div>
+              <div class="chart-date" style="color:${isToday?'#e879f9':'#6b7280'};font-weight:${isToday?700:400}">${d.date}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-label">本日のキャスト状況</div>
+        ${state.casts.map(c=>`
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;margin-bottom:6px">
+            <div style="width:8px;height:8px;border-radius:50%;background:${statusColor[c.status]||'#6b7280'};flex-shrink:0"></div>
+            <div style="flex:1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+              <span style="font-size:14px;font-weight:600">${esc(c.name)}</span>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                ${badge(c.status, statusColor[c.status]||'#6b7280')}
+                <span style="color:#9ca3af;font-size:12px">${esc(c.startTime)}〜${esc(c.endTime)}</span>
+                <span style="color:#e879f9;font-size:12px;font-variant-numeric:tabular-nums">¥${c.todayEarnings.toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== CUSTOMERS =====
+function buildCustomers() {
+  const filtered = state.customers.filter(c =>
+    c.name.includes(state.search) || c.phone.includes(state.search)
+  );
+  return `
+    <div>
+      <div class="search-row">
+        <input class="inp flex-1" id="search-inp" placeholder="名前・電話番号で検索..." value="${esc(state.search)}" style="min-width:180px" />
+        <button class="btn" id="add-customer-btn">＋ 新規顧客</button>
+      </div>
+      <div>
+        ${filtered.length === 0 ? '<div style="color:#6b7280;text-align:center;padding:40px">該当なし</div>' : ''}
+        ${filtered.map(c=>`
+          <div class="row-item" data-customer-id="${c.id}">
+            <div class="flex items-center justify-between flex-wrap gap-8">
+              <div class="flex items-center gap-8">
+                <div class="avatar" style="background:linear-gradient(135deg,#e879f9,#a855f7)">${esc(c.name[0])}</div>
+                <div>
+                  <div class="flex items-center gap-8">${esc(c.name)} ${badge(c.rank, rankColor[c.rank]||'#6b7280')}</div>
+                  <div class="text-muted mt-4" style="font-size:12px">${esc(c.phone)}</div>
+                </div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="color:#e879f9;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">¥${c.totalSpent.toLocaleString()}</div>
+                <div class="text-dim" style="font-size:11px">${c.visits}回来店 · 最終${esc(c.lastVisit)}</div>
+              </div>
+            </div>
+            ${(c.ngCasts.length>0||c.memo)?`
+              <div class="flex flex-wrap gap-6 mt-10">
+                ${c.ngCasts.map(n=>`<span class="badge" style="background:#ef444422;color:#ef4444;border:1px solid #ef444444">NG: ${esc(n)}</span>`).join('')}
+                ${c.memo?`<span style="color:#9ca3af;font-size:11px">📝 ${esc(c.memo.substring(0,40))}${c.memo.length>40?'...':''}</span>`:''}
+              </div>`:''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== CASTS =====
+function buildCasts() {
+  return `
+    <div>
+      <div class="flex justify-end mb-8">
+        <button class="btn" id="add-cast-btn">＋ キャスト追加</button>
+      </div>
+      ${state.casts.map(c=>`
+        <div class="row-item" data-cast-id="${c.id}">
+          <div class="flex items-center justify-between flex-wrap gap-8">
+            <div class="flex items-center gap-8">
+              <div class="avatar" style="background:linear-gradient(135deg,${statusColor[c.status]||'#6b7280'}66,${statusColor[c.status]||'#6b7280'}22);border:2px solid ${statusColor[c.status]||'#6b7280'}">${esc(c.name[0])}</div>
+              <div>
+                <div class="flex items-center gap-8">${esc(c.name)} ${badge(c.status, statusColor[c.status]||'#6b7280')}</div>
+                <div class="text-muted mt-4" style="font-size:12px">${esc(c.startTime)}〜${esc(c.endTime)}${c.note?' · '+esc(c.note):''}</div>
+              </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="color:#22c55e;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums">¥${c.todayEarnings.toLocaleString()}</div>
+              <div class="text-dim" style="font-size:11px">本日${c.todayCount}件</div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ===== BOOKINGS =====
+function buildBookings() {
+  return `
+    <div>
+      <div class="flex justify-between items-center mb-8">
+        <div class="text-muted text-sm">本日の予約・稼働状況</div>
+        <button class="btn" id="add-booking-btn">＋ 新規予約</button>
+      </div>
+      ${state.bookings.map(b=>`
+        <div class="row-item" data-booking-id="${b.id}">
+          <div class="flex justify-between items-center flex-wrap gap-8">
+            <div>
+              <div class="flex items-center gap-8 mb-4">
+                <span style="font-size:15px;font-weight:700">${esc(b.customerName)}</span>
+                <span class="text-muted">→</span>
+                <span style="color:#e879f9;font-weight:600">${esc(b.castName)}</span>
+                ${badge(b.status, bookingStatusColor[b.status]||'#6b7280')}
+              </div>
+              <div class="text-muted" style="font-size:12px">📍 ${esc(b.address)}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-size:14px;font-weight:700;font-variant-numeric:tabular-nums">${esc(b.startTime)} (${b.duration}分)</div>
+              <div style="color:#22c55e;font-size:13px;font-variant-numeric:tabular-nums">¥${b.amount.toLocaleString()}</div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ===== MODALS =====
+function buildModal() {
+  const m = state.modal;
+  if (m.type === 'customer') return buildCustomerModal(m.data);
+  if (m.type === 'cast') return buildCastModal(m.data);
+  if (m.type === 'booking') return buildBookingModal(m.data);
+  return '';
+}
+
+function buildCustomerModal(c) {
+  const isNew = !c.id || c.id === 0;
+  return `
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">${isNew?'新規顧客':'顧客詳細 / 編集'}</div>
+          <button class="close-btn" id="modal-close">✕</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">名前</label>
+              <input class="inp" id="f-name" value="${esc(c.name)}" placeholder="お客様の名前" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">電話番号</label>
+              <input class="inp" id="f-phone" value="${esc(c.phone)}" placeholder="090-0000-0000" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">ランク</label>
+              <select class="inp" id="f-rank">
+                ${['通常','常連','VIP','ブラック'].map(r=>`<option${c.rank===r?' selected':''}>${r}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">来店回数 / 累計売上</label>
+              <div style="color:#f9fafb;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:8px;font-size:14px">${c.visits}回 / ¥${(c.totalSpent||0).toLocaleString()}</div>
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">NGキャスト</label>
+            <div id="ng-tags" class="flex flex-wrap gap-6 mb-6">
+              ${(c.ngCasts||[]).map(n=>`<span class="ng-tag" data-remove-ng="${esc(n)}">${esc(n)} ✕</span>`).join('')}
+              ${(c.ngCasts||[]).length===0?'<span style="color:#6b7280;font-size:12px">なし</span>':''}
+            </div>
+            <div class="flex gap-8">
+              <select class="inp flex-1" id="f-ng-select">
+                <option value="">キャストを選択してください</option>
+                ${state.casts.map(cast=>`<option value="${esc(cast.name)}">${esc(cast.name)}</option>`).join('')}
+              </select>
+              <button class="btn-danger" id="add-ng-btn" type="button">追加</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">NG事項</label>
+            <input class="inp" id="f-ng-notes" value="${esc(c.ngNotes)}" placeholder="例：強めのプレイNG" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">メモ・特記事項</label>
+            <textarea class="inp" id="f-memo" rows="3" style="resize:vertical" placeholder="誕生日、好みなど">${esc(c.memo)}</textarea>
+          </div>
+          <div class="form-field">
+            <label class="form-label">利用キャスト履歴</label>
+            <div class="flex flex-wrap gap-6">
+              ${(c.usedCasts||[]).length>0
+                ? (c.usedCasts||[]).map(n=>`<span class="used-tag">${esc(n)}</span>`).join('')
+                : '<span style="color:#6b7280;font-size:12px">なし</span>'}
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-8 mt-20 justify-end">
+          <button class="btn-secondary" id="modal-cancel">キャンセル</button>
+          <button class="btn" id="modal-save">保存する</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildCastModal(c) {
+  const isNew = !c.id || c.id === 0;
+  return `
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">${isNew?'キャスト追加':'キャスト編集'}</div>
+          <button class="close-btn" id="modal-close">✕</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">名前</label>
+              <input class="inp" id="f-name" value="${esc(c.name)}" placeholder="キャスト名" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">ステータス</label>
+              <select class="inp" id="f-status">
+                ${Object.keys(statusColor).map(s=>`<option${c.status===s?' selected':''}>${s}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">出勤時間</label>
+              <input class="inp" id="f-start" value="${esc(c.startTime)}" placeholder="18:00" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">退勤時間</label>
+              <input class="inp" id="f-end" value="${esc(c.endTime)}" placeholder="24:00" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">本日件数</label>
+              <input class="inp" id="f-count" type="number" value="${c.todayCount||0}" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">本日売上</label>
+              <input class="inp" id="f-earnings" type="number" value="${c.todayEarnings||0}" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">電話番号</label>
+            <input class="inp" id="f-phone" value="${esc(c.phone)}" placeholder="090-0000-0000" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">メモ</label>
+            <input class="inp" id="f-note" value="${esc(c.note)}" placeholder="特記事項など" />
+          </div>
+        </div>
+        <div class="flex gap-8 mt-20 justify-end">
+          <button class="btn-secondary" id="modal-cancel">キャンセル</button>
+          <button class="btn" id="modal-save" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6)">保存する</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildBookingModal(b) {
+  const isNew = !b.id || b.id === 0;
+  return `
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title">${isNew?'新規予約':'予約編集'}</div>
+          <button class="close-btn" id="modal-close">✕</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">お客様名</label>
+              <input class="inp" id="f-customer" value="${esc(b.customerName)}" placeholder="お客様名" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">担当キャスト</label>
+              <select class="inp" id="f-cast">
+                <option value="">選択してください</option>
+                ${state.casts.map(c=>`<option value="${esc(c.name)}"${b.castName===c.name?' selected':''}>${esc(c.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">開始時間</label>
+              <input class="inp" id="f-start" value="${esc(b.startTime)}" placeholder="19:00" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">時間（分）</label>
+              <input class="inp" id="f-duration" type="number" value="${b.duration||60}" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label">ステータス</label>
+              <select class="inp" id="f-status">
+                ${Object.keys(bookingStatusColor).map(s=>`<option${b.status===s?' selected':''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">料金</label>
+              <input class="inp" id="f-amount" type="number" value="${b.amount||0}" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label">住所</label>
+            <input class="inp" id="f-address" value="${esc(b.address)}" placeholder="住所を入力" />
+          </div>
+        </div>
+        <div class="flex gap-8 mt-20" style="justify-content:${isNew?'space-between':'flex-end'}">
+          ${!isNew?`<button class="btn-danger" id="modal-delete">削除</button>`:''}
+          <div class="flex gap-8">
+            <button class="btn-secondary" id="modal-cancel">キャンセル</button>
+            <button class="btn" id="modal-save" style="background:linear-gradient(135deg,#3b82f6,#22c55e)">保存する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== EVENT BINDING =====
+function bindEvents() {
+  // Tabs
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => setState({ tab: btn.dataset.tab, search: '' }));
+  });
+
+  // Search
+  const si = document.getElementById('search-inp');
+  if (si) si.addEventListener('input', e => setState({ search: e.target.value }));
+
+  // Add buttons
+  const addCust = document.getElementById('add-customer-btn');
+  if (addCust) addCust.addEventListener('click', () => setState({ modal: { type:'customer', data:{ id:0,name:'',phone:'',visits:0,lastVisit:'',totalSpent:0,usedCasts:[],ngCasts:[],ngNotes:'',memo:'',rank:'通常' } } }));
+
+  const addCast = document.getElementById('add-cast-btn');
+  if (addCast) addCast.addEventListener('click', () => setState({ modal: { type:'cast', data:{ id:0,name:'',status:'出勤前',startTime:'',endTime:'',todayCount:0,todayEarnings:0,phone:'',note:'' } } }));
+
+  const addBook = document.getElementById('add-booking-btn');
+  if (addBook) addBook.addEventListener('click', () => setState({ modal: { type:'booking', data:{ id:0,customerName:'',castName:'',startTime:'',duration:60,status:'予約',address:'',amount:0 } } }));
+
+  // Row clicks
+  document.querySelectorAll('[data-customer-id]').forEach(el => {
+    el.addEventListener('click', () => {
+      const c = state.customers.find(x => x.id == el.dataset.customerId);
+      if (c) setState({ modal: { type:'customer', data:{ ...c } } });
+    });
+  });
+  document.querySelectorAll('[data-cast-id]').forEach(el => {
+    el.addEventListener('click', () => {
+      const c = state.casts.find(x => x.id == el.dataset.castId);
+      if (c) setState({ modal: { type:'cast', data:{ ...c } } });
+    });
+  });
+  document.querySelectorAll('[data-booking-id]').forEach(el => {
+    el.addEventListener('click', () => {
+      const b = state.bookings.find(x => x.id == el.dataset.bookingId);
+      if (b) setState({ modal: { type:'booking', data:{ ...b } } });
+    });
+  });
+
+  // Modal close
+  const overlay = document.getElementById('overlay');
+  if (overlay) {
+    overlay.addEventListener('click', e => { if (e.target === overlay) setState({ modal: null }); });
+  }
+  const mc = document.getElementById('modal-close');
+  if (mc) mc.addEventListener('click', () => setState({ modal: null }));
+  const mcan = document.getElementById('modal-cancel');
+  if (mcan) mcan.addEventListener('click', () => setState({ modal: null }));
+
+  // NG cast interactions
+  document.querySelectorAll('[data-remove-ng]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      const name = el.dataset.removeNg;
+      state.modal.data.ngCasts = state.modal.data.ngCasts.filter(n => n !== name);
+      setState({ modal: { ...state.modal } });
+    });
+  });
+  const addNgBtn = document.getElementById('add-ng-btn');
+  if (addNgBtn) {
+    addNgBtn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      const sel = document.getElementById('f-ng-select');
+      const val = sel ? sel.value : '';
+      if (val && !state.modal.data.ngCasts.includes(val)) {
+        state.modal.data.ngCasts = [...state.modal.data.ngCasts, val];
+        setState({ modal: { ...state.modal } });
+      }
+    });
+  }
+
+  // Modal save
+  const ms = document.getElementById('modal-save');
+  if (ms) ms.addEventListener('click', () => saveModal());
+
+  // Modal delete (bookings)
+  const md = document.getElementById('modal-delete');
+  if (md) md.addEventListener('click', () => {
+    if (state.modal.type === 'booking') {
+      setState({ bookings: state.bookings.filter(b => b.id !== state.modal.data.id), modal: null });
+    }
+  });
+}
+
+function saveModal() {
+  const m = state.modal;
+  if (!m) return;
+
+  if (m.type === 'customer') {
+    const data = {
+      ...m.data,
+      name: document.getElementById('f-name').value,
+      phone: document.getElementById('f-phone').value,
+      rank: document.getElementById('f-rank').value,
+      ngNotes: document.getElementById('f-ng-notes').value,
+      memo: document.getElementById('f-memo').value,
+    };
+    if (!data.id) {
+      data.id = Date.now();
+      setState({ customers: [...state.customers, data], modal: null });
+    } else {
+      setState({ customers: state.customers.map(c => c.id===data.id ? data : c), modal: null });
+    }
+  }
+
+  if (m.type === 'cast') {
+    const data = {
+      ...m.data,
+      name: document.getElementById('f-name').value,
+      status: document.getElementById('f-status').value,
+      startTime: document.getElementById('f-start').value,
+      endTime: document.getElementById('f-end').value,
+      todayCount: parseInt(document.getElementById('f-count').value)||0,
+      todayEarnings: parseInt(document.getElementById('f-earnings').value)||0,
+      phone: document.getElementById('f-phone').value,
+      note: document.getElementById('f-note').value,
+    };
+    if (!data.id) {
+      data.id = Date.now();
+      setState({ casts: [...state.casts, data], modal: null });
+    } else {
+      setState({ casts: state.casts.map(c => c.id===data.id ? data : c), modal: null });
+    }
+  }
+
+  if (m.type === 'booking') {
+    const data = {
+      ...m.data,
+      customerName: document.getElementById('f-customer').value,
+      castName: document.getElementById('f-cast').value,
+      startTime: document.getElementById('f-start').value,
+      duration: parseInt(document.getElementById('f-duration').value)||60,
+      status: document.getElementById('f-status').value,
+      amount: parseInt(document.getElementById('f-amount').value)||0,
+      address: document.getElementById('f-address').value,
+    };
+    if (!data.id) {
+      data.id = Date.now();
+      setState({ bookings: [...state.bookings, data], modal: null });
+    } else {
+      setState({ bookings: state.bookings.map(b => b.id===data.id ? data : b), modal: null });
+    }
+  }
+}
+
+// ===== INIT =====
+render();
+</script>
+</body>
+</html>
